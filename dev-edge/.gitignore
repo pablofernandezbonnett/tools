@@ -1,0 +1,3 @@
+certs/
+*.cookies
+.DS_Store

@@ -1,0 +1,20 @@
+{
+  "listen": ":8080",
+  "routes": [
+    {
+      "path_prefix": "/api",
+      "target": "http://localhost:3001",
+      "strip_prefix": true
+    },
+    {
+      "path_prefix": "/auth",
+      "target": "http://localhost:3002",
+      "strip_prefix": true
+    },
+    {
+      "path_prefix": "/",
+      "target": "http://localhost:3000",
+      "strip_prefix": false
+    }
+  ]
+}
