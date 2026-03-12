@@ -220,4 +220,5 @@ go run ./cmd/dev-edge-doctor -config ./dev-edge.https.example.json
 ## Related Documents
 
 - See [ARCHITECTURE.md](./ARCHITECTURE.md) for the initial system shape.
+- See [USAGE.md](./USAGE.md) for guidance on using Dev Edge with real development services.
 - See [AGENTS.md](./AGENTS.md) for project-specific working rules.
