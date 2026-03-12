@@ -17,6 +17,20 @@ Local development often breaks down because the browser sees different origins f
 
 The result is repeated friction around CORS, cookies, local HTTPS, and environment-specific URL rewrites.
 
+## Why Not Just Configure CORS?
+
+CORS settings can reduce friction for cross-origin `fetch` requests, but they do not make local development behave like a single-origin application.
+
+In practice, teams still run into problems around:
+
+- secure and same-site cookie behavior
+- auth redirects and callback URLs
+- local HTTPS and mixed-content rules
+- frontend code branching on environment-specific base URLs
+- differences between local development and production-style ingress behavior
+
+Dev Edge exists to narrow that gap by giving the browser one local entrypoint while routing traffic to the appropriate upstream services behind the scenes.
+
 ## MVP Direction
 
 The first version should stay intentionally small:
