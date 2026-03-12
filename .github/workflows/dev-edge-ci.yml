@@ -1,0 +1,35 @@
+name: dev-edge-ci
+
+on:
+  push:
+    paths:
+      - "dev-edge/**"
+      - ".github/workflows/dev-edge-ci.yml"
+  pull_request:
+    paths:
+      - "dev-edge/**"
+      - ".github/workflows/dev-edge-ci.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: dev-edge
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: dev-edge/go.mod
+          cache: false
+
+      - name: Run tests
+        run: go test ./...
