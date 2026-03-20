@@ -12,6 +12,12 @@ The goal is to keep practical tools organized in one place instead of spreading 
 - prefer simple onboarding and explicit documentation
 - grow toward richer workflows only when the simpler version proves useful
 
+## Stack
+
+- Repository model: multi-tool monorepo
+- Primary implementation stack today: Go
+- Current verification entry point: `./scripts/verify.sh`
+
 ## Why A Single Repository
 
 This repository exists to collect tools that are related in spirit, not necessarily in implementation.

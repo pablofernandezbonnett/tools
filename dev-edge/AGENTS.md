@@ -38,3 +38,45 @@ Dev Edge is a local-only developer tool. Design decisions should optimize for cl
 
 - Persistent project documentation must stay in English.
 - Keep architecture and setup docs aligned with the actual implementation state.
+
+## Source of Truth
+
+- `README.md`, `ARCHITECTURE.md`, and `USAGE.md` for product scope, runtime shape, and operator flows.
+- `dev-edge.example.json` and `dev-edge.https.example.json` for supported config shape.
+- `internal/config/*` for config parsing and validation rules.
+- `internal/gateway/*` for routing and HTTP/TLS behavior.
+- `cmd/dev-edge*` and the demo commands for CLI flows and local UX.
+
+## Preferred Skills
+
+- Use `go-service-guardrails` for Go HTTP, config, logging, and CLI changes.
+
+## Preferred MCPs
+
+- Use Context7 for Go standard library or ecosystem API verification when behavior is unclear.
+- Use chrome-devtools when validating browser-facing same-origin, cookie, or HTTPS flows through the local gateway.
+
+## Engineering Heuristics
+
+- DRY: prefer one source of truth for stable logic, contracts, and constants. Extract shared behavior when repetition is real and the same fix would otherwise need to be repeated.
+- YAGNI: do not add speculative features, extension points, flags, or abstractions for hypothetical future needs.
+- KISS: choose the simplest implementation that is easy to explain, test, and change.
+- Simple is not easy: invest in small focused functions and clear structure instead of the fastest large-function shortcut.
+- Accept small local duplication temporarily when the right abstraction is not yet clear. Extract only when it improves readability and maintainability.
+
+## NEVER Rules
+
+- NEVER hide routing, TLS, or rewrite behavior behind magic defaults.
+- NEVER silently fall back when required local config is missing or invalid.
+- NEVER add a bigger UI or proxy abstraction before the simple CLI path is exhausted.
+
+## Incorrect vs Correct
+
+- Incorrect: hide routing, prefix stripping, or TLS behavior behind implicit conventions.
+- Correct: keep routing and local HTTPS behavior explicit in config and docs.
+
+- Incorrect: add a terminal UI framework or third-party proxy dependency before the standard library path is exhausted.
+- Correct: prefer small direct Go code until a dependency clearly reduces total complexity.
+
+- Incorrect: silently fall back when required local config is missing.
+- Correct: fail fast with clear logs when a config file, cert, route target, or required setting is invalid.

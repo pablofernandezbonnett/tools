@@ -17,6 +17,7 @@ This repository hosts multiple developer tools. Each tool should remain small, f
 - Prefer tools that solve a concrete local development pain point.
 - Start with the smallest usable version before investing in generalized platforms.
 - Preserve a CLI-first workflow by default unless a stronger interface is clearly justified.
+- Verify source-of-truth configuration, route contracts, and tool behavior before changing public CLI behavior or documented flows.
 
 ## Dependency Rules
 
@@ -29,9 +30,57 @@ This repository hosts multiple developer tools. Each tool should remain small, f
 - New execution flows must include `INFO` logs for the happy path.
 - New failure paths must include `WARN` or `ERROR` logs.
 - Required configuration must fail fast instead of silently falling back.
+- Use `./scripts/verify.sh` as the default repository verification entry point.
 
 ## Documentation Rules
 
 - Persistent documentation must remain in English.
 - Root-level docs should describe repository-wide intent only.
 - Tool-level docs should capture tool-specific architecture and decisions.
+
+## Agent Routing
+
+- For files inside a specific tool directory, read that tool's `AGENTS.md` before changing code.
+- Keep this root file authoritative only for repository-wide docs, workflows, and cross-tool conventions.
+- For cross-tool changes, consult every affected tool-level `AGENTS.md` plus the root docs.
+
+## Root Sources of Truth
+
+- Root `README.md`, `ARCHITECTURE.md`, and `AGENTS.md` for repository-wide direction.
+- `scripts/verify.sh` for repository-wide verification.
+- Each tool's own manifest, config samples, and docs for runtime-specific behavior.
+
+## Preferred Skills
+
+- Use `go-service-guardrails` for Go-based tools, CLI flows, config parsing, and verification work.
+- Use tool-specific skills declared inside child projects when present.
+
+## Preferred MCPs
+
+- Use Context7 for Go, CLI, and dependency API verification.
+- Use chrome-devtools only when validating a browser-facing demo or tool UI.
+
+## Engineering Heuristics
+
+- DRY: prefer one source of truth for stable logic, contracts, and constants. Extract shared behavior when repetition is real and the same fix would otherwise need to be repeated.
+- YAGNI: do not add speculative features, extension points, flags, or abstractions for hypothetical future needs.
+- KISS: choose the simplest implementation that is easy to explain, test, and change.
+- Simple is not easy: invest in small focused functions and clear structure instead of the fastest large-function shortcut.
+- Accept small local duplication temporarily when the right abstraction is not yet clear. Extract only when it improves readability and maintainability.
+
+## NEVER Rules
+
+- NEVER introduce shared cross-tool code speculatively.
+- NEVER move tool-specific runtime contracts into the repository root docs.
+- NEVER skip the repository verification entry point for root-level or cross-tool changes.
+
+## Incorrect vs Correct
+
+- Incorrect: add a shared abstraction layer because two tools might one day need it.
+- Correct: keep tools independent until at least two real implementations need the same code or workflow.
+
+- Incorrect: put tool-specific runtime details in the repository root docs.
+- Correct: keep root docs about repository conventions and push implementation contracts into each tool directory.
+
+- Incorrect: change a documented CLI flow and skip the repository verification entry point.
+- Correct: treat `./scripts/verify.sh` as the default baseline before closing a cross-tool or root-level change.
