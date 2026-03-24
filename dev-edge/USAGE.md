@@ -34,6 +34,42 @@ From the browser's perspective, everything is same-origin.
 4. Open the browser on the Dev Edge URL instead of the frontend server URL.
 5. Use relative URLs from the frontend such as `/api/users` and `/auth/me`.
 
+## Choose The Right Command
+
+Use `dev-edge` when you already run your own frontend, API, and auth processes and only need the gateway:
+
+```bash
+go run ./cmd/dev-edge -config /path/to/dev-edge.project.json
+```
+
+Use `dev-edge-console` when you want the same gateway plus a live terminal view of routes, probes, TLS state, and recent logs:
+
+```bash
+go run ./cmd/dev-edge-console -config /path/to/dev-edge.project.json
+```
+
+Use `dev-edge-console -demo` when you want the TUI to manage the bundled sample services as well:
+
+```bash
+go run ./cmd/dev-edge-console -config ./dev-edge.example.json -demo
+```
+
+Use `dev-edge-demo` when you want the bundled sample stack in one terminal without the TUI:
+
+```bash
+go run ./cmd/dev-edge-demo -config ./dev-edge.example.json
+```
+
+Use `dev-edge-cert` and `dev-edge-doctor` when you need local HTTPS:
+
+```bash
+go run ./cmd/dev-edge-cert -out-dir ./certs
+```
+
+```bash
+go run ./cmd/dev-edge-doctor -config /path/to/dev-edge.https.json
+```
+
 ## Example: Frontend + API + Auth
 
 Assume your project already runs:
@@ -72,6 +108,50 @@ Start the gateway:
 ```bash
 go run ./cmd/dev-edge -config /path/to/dev-edge.project.json
 ```
+
+Optional: inspect the same config in the terminal console:
+
+```bash
+go run ./cmd/dev-edge-console -config /path/to/dev-edge.project.json
+```
+
+The console can manage the bundled demo services for the sample config:
+
+```bash
+go run ./cmd/dev-edge-console -config ./dev-edge.example.json -demo
+```
+
+The console shows:
+
+- managed service lifecycle state for this TUI session
+- managed process state in a dedicated `Processes` panel
+- gateway entrypoint status
+- upstream route reachability and response codes
+- TLS summary and doctor warnings
+- recent console logs
+
+Useful console flags:
+
+- `-demo` starts the bundled sample services inside the console session
+- `-refresh-interval 2s` changes how often probes refresh
+
+Console controls:
+
+- `s` starts the managed services in the current console session
+- `x` stops them gracefully
+- `R` restarts them
+- `r` refreshes route probes immediately
+- `h` or `?` opens the in-app help modal
+- `tab` switches focus between `Processes`, `Routes`, and `Output`
+- `q` exits the console and stops the managed services first
+
+Mode notes:
+
+- without `-demo`, the console manages only the gateway
+- with `-demo`, it also starts the bundled `demo-web`, `demo-api`, and `demo-auth` services that match the sample configs
+- for real project usage, your own frontend and backend processes still need to be started outside Dev Edge
+- `Managed` means the console-owned processes are alive; it does not guarantee each upstream target is healthy
+- `Upstream Probes` can show `UP` with `404` when the target responds but the probed path is not a dedicated health endpoint
 
 Then open:
 
@@ -173,6 +253,7 @@ You still need to trust the self-signed certificate locally if you want the brow
 - `strip_prefix` controls whether `/api/users` becomes `/users` upstream or remains `/api/users`.
 - A root route such as `/` usually fronts the frontend dev server.
 - TLS certificate paths can be relative to the config file location.
+- Route probes report upstream reachability. A `404` probe result can still mean the upstream is up if the probed path is not a dedicated health endpoint.
 
 ## Good Fits
 
@@ -206,9 +287,33 @@ go run ./cmd/dev-edge -config /path/to/dev-edge.project.json
 ```
 
 ```bash
-go run ./cmd/dev-edge-doctor -config /path/to/dev-edge.project.json
+go run ./cmd/dev-edge-console -config /path/to/dev-edge.project.json
+```
+
+```bash
+go run ./cmd/dev-edge-console -config ./dev-edge.example.json -demo
+```
+
+```bash
+go run ./cmd/dev-edge-doctor -config /path/to/dev-edge.https.json
 ```
 
 ```bash
 go run ./cmd/dev-edge-cert -out-dir ./certs
+```
+
+```bash
+go run ./cmd/dev-edge-demo -config ./dev-edge.example.json
+```
+
+```bash
+go run ./cmd/dev-edge-console -config /path/to/dev-edge.project.json -refresh-interval 2s
+```
+
+```bash
+go run ./cmd/dev-edge-demo -config ./dev-edge.example.json -ready-timeout 30s
+```
+
+```bash
+go run ./cmd/dev-edge-cert -out-dir ./certs -hosts localhost,127.0.0.1,devbox.local -valid-for 720h
 ```

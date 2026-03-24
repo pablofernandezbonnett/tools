@@ -15,6 +15,7 @@ Build a single local process with:
 - an HTTP reverse proxy
 - optional HTTPS local listener
 - small support commands for certificate generation and diagnostics
+- an optional terminal dashboard for route health and runtime inspection
 - a separate demo runner command for local orchestration and feedback
 - terminal-friendly runtime output
 
@@ -23,7 +24,8 @@ This is the intended first implementation.
 Current implementation choice:
 
 - Go 1.26
-- standard library first
+- standard library first for the gateway core
+- `tview` and `tcell` for the terminal console layer
 - JSON configuration for the initial bootstrap
 - explicit TLS certificate files for the first HTTPS iteration
 
@@ -95,7 +97,24 @@ Responsibilities:
 - log proxy and configuration failures at `WARN` or `ERROR`
 - keep logs readable enough for terminal-first use
 
-### 5. Demo Runner
+### 5. Terminal Console
+
+Responsibilities:
+
+- render the current config as a route table
+- show upstream probe state and latency without changing proxy behavior
+- surface TLS summary and doctor-style warnings in one place
+- optionally supervise the gateway process or the bundled demo stack during a console session
+- keep UI state separate from the proxy core and config model
+
+Current implementation notes:
+
+- the console lives in its own package and consumes typed runtime snapshots instead of scraping terminal output
+- gateway-only mode manages `dev-edge` and observes external upstreams
+- demo mode manages `demo-web`, `demo-api`, `demo-auth`, and `dev-edge` together
+- route probes and gateway entrypoint checks are reported separately so process state is not confused with upstream health
+
+### 6. Demo Runner
 
 Responsibilities:
 
@@ -116,3 +135,4 @@ Responsibilities:
 - whether JSON should remain the only config format or gain a second human-friendly option later
 - how much cookie/header rewriting should be automatic versus explicit
 - when WebSocket-specific verification should move from design intent into concrete tests
+- whether the console should stay limited to gateway and demo supervision or later grow into a generic project process manager
