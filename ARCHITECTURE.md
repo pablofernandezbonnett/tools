@@ -18,18 +18,11 @@ Each tool should live in its own directory under the repository root:
 - Share conventions before sharing code.
 - Only create reusable packages when repetition becomes real and stable.
 
-## Current Tooling
+## Documentation Ownership
 
-### Dev Edge
-
-Purpose:
-
-- provide a local development gateway that reduces same-origin friction in browser-based workflows
-
-Direction:
-
-- start with a simple CLI-first reverse proxy MVP
-- keep room for a later richer daemon or dashboard model
+- Repository-level docs should describe shared intent, structure, and working conventions.
+- Tool-specific purpose, runtime shape, and roadmap belong inside each tool directory.
+- Adding a new tool should not require rewriting existing tool docs at the repository root.
 
 ## Shared Concerns
 

@@ -4,9 +4,11 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"net"
 	"net/url"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 )
 
@@ -59,8 +61,8 @@ func Load(path string) (Config, error) {
 // Validate normalizes the config and rejects invalid or conflicting routes.
 func (c *Config) Validate() error {
 	c.Listen = strings.TrimSpace(c.Listen)
-	if c.Listen == "" {
-		return fmt.Errorf("listen must not be empty")
+	if err := validateListenerAddress("listen", c.Listen); err != nil {
+		return err
 	}
 
 	c.TLS.CertFile = strings.TrimSpace(c.TLS.CertFile)
@@ -87,6 +89,12 @@ func (c *Config) Validate() error {
 
 	if !c.TLS.Enabled && c.TLS.RedirectHTTPListen != "" {
 		return fmt.Errorf("tls.redirect_http_listen requires tls.enabled to be true")
+	}
+
+	if c.TLS.RedirectHTTPListen != "" {
+		if err := validateListenerAddress("tls.redirect_http_listen", c.TLS.RedirectHTTPListen); err != nil {
+			return err
+		}
 	}
 
 	if c.TLS.Enabled && c.TLS.RedirectHTTPListen != "" && c.TLS.RedirectHTTPListen == c.Listen {
@@ -119,6 +127,10 @@ func (c *Config) Validate() error {
 
 		if targetURL.Scheme == "" || targetURL.Host == "" {
 			return fmt.Errorf("route %d target must include scheme and host: %q", i, route.Target)
+		}
+
+		if targetURL.Scheme != "http" && targetURL.Scheme != "https" {
+			return fmt.Errorf("route %d target scheme must be http or https: %q", i, route.Target)
 		}
 	}
 
@@ -154,4 +166,25 @@ func normalizePathPrefix(prefix string) string {
 	}
 
 	return prefix
+}
+
+func validateListenerAddress(name string, addr string) error {
+	if addr == "" {
+		return fmt.Errorf("%s must not be empty", name)
+	}
+
+	_, port, err := net.SplitHostPort(addr)
+	if err != nil {
+		return fmt.Errorf("%s must be a valid host:port listener address: %w", name, err)
+	}
+
+	if port == "" {
+		return fmt.Errorf("%s must include a port", name)
+	}
+
+	if _, err := strconv.Atoi(port); err != nil {
+		return fmt.Errorf("%s port must be numeric: %w", name, err)
+	}
+
+	return nil
 }

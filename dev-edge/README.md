@@ -152,7 +152,7 @@ go test ./...
 ```
 
 ```bash
-./scripts/verify.sh
+../scripts/verify.sh
 ```
 
 Gateway only:

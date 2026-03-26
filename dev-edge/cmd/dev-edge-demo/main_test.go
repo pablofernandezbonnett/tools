@@ -42,3 +42,41 @@ func TestListenerURLUsesDefaultPortsWithoutSuffix(t *testing.T) {
 		})
 	}
 }
+
+func TestDetectLogLevel(t *testing.T) {
+	testCases := []struct {
+		name string
+		line string
+		want string
+	}{
+		{
+			name: "info line",
+			line: "2026/03/26 10:00:00 INFO demo-web listening addr=:3000",
+			want: "INFO",
+		},
+		{
+			name: "warn line",
+			line: "2026/03/26 10:00:00 WARN demo-auth missing session cookie path=/me",
+			want: "WARN",
+		},
+		{
+			name: "error line",
+			line: "2026/03/26 10:00:00 ERROR demo-api encode failed error=boom",
+			want: "ERROR",
+		},
+		{
+			name: "plain line defaults to info",
+			line: "listening on port 3000",
+			want: "INFO",
+		},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			got := detectLogLevel(tc.line)
+			if got != tc.want {
+				t.Fatalf("detectLogLevel(%q) = %q, want %q", tc.line, got, tc.want)
+			}
+		})
+	}
+}
