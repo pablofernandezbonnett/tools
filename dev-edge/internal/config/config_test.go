@@ -41,6 +41,19 @@ func TestValidateRejectsDuplicatePrefixes(t *testing.T) {
 	}
 }
 
+func TestValidateRejectsInvalidListenAddress(t *testing.T) {
+	cfg := Config{
+		Listen: "localhost",
+		Routes: []Route{
+			{PathPrefix: "/", Target: "http://localhost:3000"},
+		},
+	}
+
+	if err := cfg.Validate(); err == nil {
+		t.Fatal("Validate should reject a listen address without a port")
+	}
+}
+
 func TestValidateRequiresTLSFilesWhenEnabled(t *testing.T) {
 	cfg := Config{
 		Listen: ":8443",
@@ -126,6 +139,37 @@ func TestValidateRejectsHTTPRedirectWithoutTLS(t *testing.T) {
 	}
 }
 
+func TestValidateRejectsInvalidHTTPRedirectAddress(t *testing.T) {
+	tempDir := t.TempDir()
+	certPath := filepath.Join(tempDir, "cert.pem")
+	keyPath := filepath.Join(tempDir, "key.pem")
+
+	if err := os.WriteFile(certPath, []byte("cert"), 0o600); err != nil {
+		t.Fatalf("WriteFile cert returned error: %v", err)
+	}
+
+	if err := os.WriteFile(keyPath, []byte("key"), 0o600); err != nil {
+		t.Fatalf("WriteFile key returned error: %v", err)
+	}
+
+	cfg := Config{
+		Listen: ":8443",
+		TLS: TLSConfig{
+			Enabled:            true,
+			CertFile:           certPath,
+			KeyFile:            keyPath,
+			RedirectHTTPListen: "localhost",
+		},
+		Routes: []Route{
+			{PathPrefix: "/", Target: "http://localhost:3000"},
+		},
+	}
+
+	if err := cfg.Validate(); err == nil {
+		t.Fatal("Validate should reject redirect_http_listen without a port")
+	}
+}
+
 func TestValidateRejectsMatchingHTTPSAndRedirectListeners(t *testing.T) {
 	tempDir := t.TempDir()
 	certPath := filepath.Join(tempDir, "cert.pem")
@@ -154,5 +198,18 @@ func TestValidateRejectsMatchingHTTPSAndRedirectListeners(t *testing.T) {
 
 	if err := cfg.Validate(); err == nil {
 		t.Fatal("Validate should reject equal HTTPS and redirect listeners")
+	}
+}
+
+func TestValidateRejectsUnsupportedRouteTargetScheme(t *testing.T) {
+	cfg := Config{
+		Listen: ":8080",
+		Routes: []Route{
+			{PathPrefix: "/", Target: "ftp://localhost:3000"},
+		},
+	}
+
+	if err := cfg.Validate(); err == nil {
+		t.Fatal("Validate should reject unsupported route target schemes")
 	}
 }

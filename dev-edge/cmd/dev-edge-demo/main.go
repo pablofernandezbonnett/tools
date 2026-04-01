@@ -356,7 +356,7 @@ func streamOutput(serviceName string, reader io.Reader) {
 
 		if err != nil {
 			if line.Len() > 0 {
-				infof("[%s] %s", serviceName, strings.TrimSpace(line.String()))
+				relayServiceLog(serviceName, strings.TrimSpace(line.String()))
 			}
 
 			return
@@ -382,8 +382,12 @@ func flushLines(serviceName string, builder *strings.Builder) {
 			continue
 		}
 
-		infof("[%s] %s", serviceName, line)
+		relayServiceLog(serviceName, line)
 	}
+}
+
+func relayServiceLog(serviceName string, line string) {
+	logf(detectLogLevel(line), "[%s] %s", serviceName, line)
 }
 
 func printReadySummary(cfg config.Config) {
@@ -527,10 +531,29 @@ func findModuleRoot() (string, error) {
 	}
 }
 
+func detectLogLevel(line string) string {
+	for _, field := range strings.Fields(line) {
+		switch field {
+		case "INFO", "WARN", "ERROR":
+			return field
+		}
+	}
+
+	return "INFO"
+}
+
+func logf(level string, format string, args ...any) {
+	fmt.Printf("%s %s %s\n", time.Now().UTC().Format(time.RFC3339), level, fmt.Sprintf(format, args...))
+}
+
 func infof(format string, args ...any) {
-	fmt.Printf("%s INF %s\n", time.Now().UTC().Format(time.RFC3339), fmt.Sprintf(format, args...))
+	logf("INFO", format, args...)
+}
+
+func warnf(format string, args ...any) {
+	logf("WARN", format, args...)
 }
 
 func errorf(format string, args ...any) {
-	fmt.Printf("%s ERR %s\n", time.Now().UTC().Format(time.RFC3339), fmt.Sprintf(format, args...))
+	logf("ERROR", format, args...)
 }
