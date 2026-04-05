@@ -11,6 +11,17 @@ Each tool should live in its own directory under the repository root:
 - `dev-edge/`
 - future tools in sibling directories as needed
 
+## Repository Map
+
+```mermaid
+flowchart LR
+  Root["Tools Repository Root"] --> Docs["Root docs + scripts/verify.sh"]
+  Root --> DevEdge["dev-edge"]
+  Root --> Future["Future tool directories"]
+  Docs --> DevEdge
+  Docs --> Future
+```
+
 ## Architectural Principles
 
 - Favor isolation between tools.
