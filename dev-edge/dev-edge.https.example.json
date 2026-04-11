@@ -1,25 +1,25 @@
 {
-  "listen": ":8443",
+  "listen": "127.0.0.1:8443",
   "tls": {
     "enabled": true,
     "cert_file": "./certs/localhost-cert.pem",
     "key_file": "./certs/localhost-key.pem",
-    "redirect_http_listen": ":8080"
+    "redirect_http_listen": "127.0.0.1:8080"
   },
   "routes": [
     {
       "path_prefix": "/api",
-      "target": "http://localhost:3001",
+      "target": "http://127.0.0.1:3001",
       "strip_prefix": true
     },
     {
       "path_prefix": "/auth",
-      "target": "http://localhost:3002",
+      "target": "http://127.0.0.1:3002",
       "strip_prefix": true
     },
     {
       "path_prefix": "/",
-      "target": "http://localhost:3000",
+      "target": "http://127.0.0.1:3000",
       "strip_prefix": false
     }
   ]

@@ -26,9 +26,9 @@ type DemoStack struct {
 // NewDemoStack creates a managed in-process stack for the bundled demo.
 func NewDemoStack(configPath string, logf func(level string, message string)) *DemoStack {
 	return &DemoStack{
-		web:     NewHTTPService("demo-web", ":3000", demoweb.NewHandler, logf),
-		api:     NewHTTPService("demo-api", ":3001", demoapi.NewHandler, logf),
-		auth:    NewHTTPService("demo-auth", ":3002", demoauth.NewHandler, logf),
+		web:     NewHTTPService("demo-web", "127.0.0.1:3000", demoweb.NewHandler, logf),
+		api:     NewHTTPService("demo-api", "127.0.0.1:3001", demoapi.NewHandler, logf),
+		auth:    NewHTTPService("demo-auth", "127.0.0.1:3002", demoauth.NewHandler, logf),
 		gateway: NewGateway(configPath, logf),
 	}
 }

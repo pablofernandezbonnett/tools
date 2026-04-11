@@ -404,7 +404,7 @@ func printReadySummary(cfg config.Config) {
 	}
 
 	if cfg.TLS.Enabled && cfg.TLS.RedirectHTTPListen != "" {
-		lines = append(lines, fmt.Sprintf("Redirect: %s/", listenerURL("http", cfg.TLS.RedirectHTTPListen, "localhost")))
+		lines = append(lines, fmt.Sprintf("Redirect: %s/", listenerURL("http", cfg.TLS.RedirectHTTPListen, listenerHost(cfg.TLS.RedirectHTTPListen, "127.0.0.1"))))
 	}
 
 	printBox(lines)
@@ -470,19 +470,11 @@ func acceptStatuses(values ...int) map[int]struct{} {
 }
 
 func gatewayHealthHost(cfg config.Config) string {
-	if cfg.TLS.Enabled {
-		return "localhost"
-	}
-
-	return "127.0.0.1"
+	return listenerHost(cfg.Listen, "127.0.0.1")
 }
 
 func gatewaySummaryHost(cfg config.Config) string {
-	if cfg.TLS.Enabled {
-		return "localhost"
-	}
-
-	return "localhost"
+	return listenerHost(cfg.Listen, "127.0.0.1")
 }
 
 func listenerURL(scheme string, addr string, host string) string {
@@ -496,6 +488,15 @@ func listenerURL(scheme string, addr string, host string) string {
 	}
 
 	return scheme + "://" + net.JoinHostPort(host, listenPort)
+}
+
+func listenerHost(addr string, fallback string) string {
+	host, _, err := net.SplitHostPort(addr)
+	if err == nil && host != "" {
+		return host
+	}
+
+	return fallback
 }
 
 func listenerPort(addr string) string {

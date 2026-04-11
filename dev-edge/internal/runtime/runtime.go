@@ -526,10 +526,9 @@ func probeRoute(ctx context.Context, client *http.Client, route config.Route) Ro
 
 func gatewayProbeURL(cfg config.Config) string {
 	scheme := "http"
-	host := "127.0.0.1"
+	host := listenerHost(cfg.Listen, "127.0.0.1")
 	if cfg.TLS.Enabled {
 		scheme = "https"
-		host = "localhost"
 	}
 
 	return listenerURL(scheme, cfg.Listen, host) + "/"
@@ -594,6 +593,15 @@ func listenerURL(scheme string, addr string, host string) string {
 	}
 
 	return scheme + "://" + net.JoinHostPort(host, listenPort)
+}
+
+func listenerHost(addr string, fallback string) string {
+	host, _, err := net.SplitHostPort(addr)
+	if err == nil && host != "" {
+		return host
+	}
+
+	return fallback
 }
 
 func listenerPort(addr string) string {

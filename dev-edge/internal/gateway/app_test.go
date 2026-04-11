@@ -1,6 +1,7 @@
 package gateway
 
 import (
+	"fmt"
 	"io"
 	"log"
 	"net/http"
@@ -14,7 +15,7 @@ import (
 )
 
 func TestGatewayRoutesAPIAndCatchAll(t *testing.T) {
-	apiUpstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	apiUpstream := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if got, want := r.URL.Path, "/message"; got != want {
 			t.Fatalf("unexpected api path: got %q want %q", got, want)
 		}
@@ -25,29 +26,34 @@ func TestGatewayRoutesAPIAndCatchAll(t *testing.T) {
 
 		w.WriteHeader(http.StatusOK)
 		_, _ = w.Write([]byte("api:" + r.URL.RequestURI()))
-	}))
-	defer apiUpstream.Close()
+	})
 
-	webUpstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	webUpstream := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if got, want := r.URL.Path, "/"; got != want {
 			t.Fatalf("unexpected web path: got %q want %q", got, want)
 		}
 
 		w.WriteHeader(http.StatusOK)
 		_, _ = w.Write([]byte("web"))
-	}))
-	defer webUpstream.Close()
+	})
 
 	app, err := New(config.Config{
-		Listen: ":0",
+		Listen: "127.0.0.1:0",
 		Routes: []config.Route{
-			{PathPrefix: "/", Target: webUpstream.URL, StripPrefix: false},
-			{PathPrefix: "/api", Target: apiUpstream.URL, StripPrefix: true},
+			{PathPrefix: "/", Target: "http://web.invalid", StripPrefix: false},
+			{PathPrefix: "/api", Target: "http://api.invalid", StripPrefix: true},
 		},
 	}, log.New(io.Discard, "", 0))
 	if err != nil {
 		t.Fatalf("New returned error: %v", err)
 	}
+
+	setProxyTransport(app, handlerRoundTripper{
+		handlers: map[string]http.Handler{
+			"api.invalid": apiUpstream,
+			"web.invalid": webUpstream,
+		},
+	})
 
 	apiRecorder := httptest.NewRecorder()
 	apiRequest := httptest.NewRequest(http.MethodGet, "http://dev-edge.local/api/message?via=dev-edge", nil)
@@ -75,7 +81,7 @@ func TestGatewayRoutesAPIAndCatchAll(t *testing.T) {
 }
 
 func TestGatewayPassesCookiesToAuthRoute(t *testing.T) {
-	authUpstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	authUpstream := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/login":
 			http.SetCookie(w, &http.Cookie{
@@ -96,18 +102,23 @@ func TestGatewayPassesCookiesToAuthRoute(t *testing.T) {
 		default:
 			t.Fatalf("unexpected auth path: %s", r.URL.Path)
 		}
-	}))
-	defer authUpstream.Close()
+	})
 
 	app, err := New(config.Config{
-		Listen: ":0",
+		Listen: "127.0.0.1:0",
 		Routes: []config.Route{
-			{PathPrefix: "/auth", Target: authUpstream.URL, StripPrefix: true},
+			{PathPrefix: "/auth", Target: "http://auth.invalid", StripPrefix: true},
 		},
 	}, log.New(io.Discard, "", 0))
 	if err != nil {
 		t.Fatalf("New returned error: %v", err)
 	}
+
+	setProxyTransport(app, handlerRoundTripper{
+		handlers: map[string]http.Handler{
+			"auth.invalid": authUpstream,
+		},
+	})
 
 	loginRecorder := httptest.NewRecorder()
 	loginRequest := httptest.NewRequest(http.MethodPost, "http://dev-edge.local/auth/login", nil)
@@ -150,12 +161,12 @@ func TestGatewayRedirectsHTTPToHTTPS(t *testing.T) {
 	}
 
 	app, err := New(config.Config{
-		Listen: ":8443",
+		Listen: "127.0.0.1:8443",
 		TLS: config.TLSConfig{
 			Enabled:            true,
 			CertFile:           certPath,
 			KeyFile:            keyPath,
-			RedirectHTTPListen: ":8080",
+			RedirectHTTPListen: "127.0.0.1:8080",
 		},
 		Routes: []config.Route{
 			{PathPrefix: "/", Target: "http://localhost:3000"},
@@ -169,7 +180,7 @@ func TestGatewayRedirectsHTTPToHTTPS(t *testing.T) {
 		t.Fatal("New should configure an HTTP redirect server when redirect_http_listen is set")
 	}
 
-	if got, want := app.redirectServer.Addr, ":8080"; got != want {
+	if got, want := app.redirectServer.Addr, "127.0.0.1:8080"; got != want {
 		t.Fatalf("unexpected redirect server addr: got %q want %q", got, want)
 	}
 }
@@ -177,9 +188,9 @@ func TestGatewayRedirectsHTTPToHTTPS(t *testing.T) {
 func TestHandleHTTPRedirectUsesHTTPSListenerPort(t *testing.T) {
 	app := &App{
 		logger: log.New(io.Discard, "", 0),
-		server: &http.Server{Addr: ":8443"},
+		server: &http.Server{Addr: "127.0.0.1:8443"},
 		redirectServer: &http.Server{
-			Addr: ":8080",
+			Addr: "127.0.0.1:8080",
 		},
 	}
 
@@ -199,10 +210,31 @@ func TestHandleHTTPRedirectUsesHTTPSListenerPort(t *testing.T) {
 }
 
 func TestRedirectHostPreservesHostnameAndUsesHTTPSPort(t *testing.T) {
-	got := redirectHost("app.localtest.me:8080", ":8443")
+	got := redirectHost("app.localtest.me:8080", "127.0.0.1:8443")
 	want := "app.localtest.me:8443"
 
 	if got != want {
 		t.Fatalf("unexpected redirect host: got %q want %q", got, want)
 	}
+}
+
+func setProxyTransport(app *App, transport http.RoundTripper) {
+	for i := range app.routes {
+		app.routes[i].proxy.Transport = transport
+	}
+}
+
+type handlerRoundTripper struct {
+	handlers map[string]http.Handler
+}
+
+func (t handlerRoundTripper) RoundTrip(req *http.Request) (*http.Response, error) {
+	handler, ok := t.handlers[req.URL.Host]
+	if !ok {
+		return nil, fmt.Errorf("unexpected upstream host %q", req.URL.Host)
+	}
+
+	recorder := httptest.NewRecorder()
+	handler.ServeHTTP(recorder, req.Clone(req.Context()))
+	return recorder.Result(), nil
 }

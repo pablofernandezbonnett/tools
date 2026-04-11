@@ -6,16 +6,64 @@ Dev Edge is a CLI-first local development gateway intended to make frontend and 
 
 Usable local prototype. The project now includes the gateway core, HTTPS support, HTTP-to-HTTPS redirect, a one-command demo runner, local TLS helper commands, and a lightweight terminal console for route health, managed processes, and config inspection.
 
-## Initial Problem Statement
+## Why It Exists
 
-Local development often breaks down because the browser sees different origins for:
+I built Dev Edge because I kept repeating the same local browser setup problem:
+
+- a frontend on one port
+- an API on another
+- an auth flow on a third
+- then extra CORS settings, cookie exceptions, callback URL tweaks, and local HTTPS friction just to make the browser behave
+
+Dev Edge is the small local-only tool I wanted in front of that setup. It gives the browser one origin while keeping the upstream services exactly where they already run.
+
+## Local-Only Scope
+
+Dev Edge is intended for local development on a developer-controlled machine.
+
+It is not a production ingress, a shared hosted gateway, or a deployment target for cloud environments.
+
+There is intentionally no production deployment guide in this repository. The supported path is local execution from a clone of this repository.
+
+Listeners are intentionally restricted to explicit loopback addresses such as `127.0.0.1`, `localhost`, or `::1`. Wildcard and non-loopback binds are rejected by config validation so the gateway does not accidentally expose local development traffic to the LAN.
+
+## Prerequisites
+
+- Go `1.26.1` as declared in `go.mod`
+- a local machine where loopback networking is available
+- free local ports for the bundled demo: `3000`, `3001`, `3002`, `8080`, and optionally `8443`
+- for the HTTPS demo, permission to trust a self-signed local certificate if you want to remove the browser warning
+- for the HTTPS demo, generate your own local certificate files with `dev-edge-cert`; the repository does not commit a reusable private key
+
+## Install And Run From A Clone
+
+Dev Edge is currently meant to be run from a local clone of this repository rather than consumed as a remote Go module.
+
+```bash
+git clone https://github.com/pablofernandezbonnett/tools.git
+cd tools/dev-edge
+```
+
+Optional verification from the repository root:
+
+```bash
+cd ..
+./scripts/verify.sh
+cd dev-edge
+```
+
+That verification path runs tests, builds every CLI entrypoint, and smoke-checks the non-listening command flows. It intentionally does not start the demo listeners; use `dev-edge-demo` for the full local stack.
+
+## The Problem It Solves
+
+Without a local gateway, the browser often sees different origins for:
 
 - frontend apps running on `localhost`
 - API services on different ports or hosts
 - auth services with cookies and redirect flows
 - WebSocket endpoints
 
-The result is repeated friction around CORS, cookies, local HTTPS, and environment-specific URL rewrites.
+The result is repeated friction around CORS, cookies, local HTTPS, redirect URLs, and environment-specific base URLs.
 
 ## Why Not Just Configure CORS?
 
@@ -29,7 +77,7 @@ In practice, teams still run into problems around:
 - frontend code branching on environment-specific base URLs
 - differences between local development and production-style ingress behavior
 
-Dev Edge exists to narrow that gap by giving the browser one local entrypoint while routing traffic to the appropriate upstream services behind the scenes.
+Dev Edge narrows that gap by giving the browser one local entrypoint while routing traffic to the appropriate upstream services behind the scenes.
 
 ## MVP Direction
 
@@ -84,7 +132,7 @@ Run the full same-origin demo in one terminal:
 go run ./cmd/dev-edge-demo -config ./dev-edge.example.json
 ```
 
-Then open `http://localhost:8080`.
+Then open `http://127.0.0.1:8080`.
 
 What happens:
 
@@ -97,6 +145,22 @@ What happens:
 - `dev-edge` proxies `/api/*` to `demo-api` on port `3001`
 - `dev-edge` proxies `/auth/*` to `demo-auth` on port `3002`
 - the browser sees a single origin, so there is no CORS preflight or cross-origin cookie problem in this flow
+
+## Deployment Posture
+
+Dev Edge is a local workstation tool.
+
+- use it on a machine you control during development
+- do not treat this repository as a production reverse proxy or team-shared gateway
+- if you need shared ingress, multi-user auth boundaries, or internet-facing deployment, use a production-grade gateway outside the scope of this project
+
+## Security Notes
+
+- Dev Edge binds only to explicit loopback listeners. Configs such as `:8080`, `0.0.0.0:8080`, or `192.168.1.10:8080` are rejected.
+- Loopback binding keeps the gateway off the local network, but it is not a trust boundary against other processes or users on the same machine.
+- The generated certificate is self-signed and meant only for local development. Trust it only on the machine where you are using Dev Edge.
+- Route targets are trusted operator config. If you point `/api` or `/auth` at a remote upstream, browser requests, cookies, and forwarded headers for those paths will be sent there by design.
+- The bundled `demo-auth` flow exists only to illustrate cookie behavior through the gateway. It is not production auth guidance.
 
 ## Console Quick Start
 
@@ -154,6 +218,8 @@ go test ./...
 ```bash
 ../scripts/verify.sh
 ```
+
+The repository verification path covers tests, builds, CLI help output, and local TLS helper checks without binding the demo ports.
 
 Gateway only:
 
@@ -238,21 +304,21 @@ Example config:
 
 ```json
 {
-  "listen": ":8080",
+  "listen": "127.0.0.1:8080",
   "routes": [
     {
       "path_prefix": "/api",
-      "target": "http://localhost:3001",
+      "target": "http://127.0.0.1:3001",
       "strip_prefix": true
     },
     {
       "path_prefix": "/auth",
-      "target": "http://localhost:3002",
+      "target": "http://127.0.0.1:3002",
       "strip_prefix": true
     },
     {
       "path_prefix": "/",
-      "target": "http://localhost:3000",
+      "target": "http://127.0.0.1:3000",
       "strip_prefix": false
     }
   ]
@@ -281,14 +347,14 @@ go run ./cmd/dev-edge-demo -config ./dev-edge.https.example.json
 
 Then:
 
-- open `http://localhost:8080` and it will redirect to `https://localhost:8443`
-- or open `https://localhost:8443` directly
+- open `http://127.0.0.1:8080` and it will redirect to `https://127.0.0.1:8443`
+- or open `https://127.0.0.1:8443` directly
 
 Notes:
 
 - the browser will warn until you explicitly trust the self-signed certificate locally
 - `demo-auth` marks the session cookie as `Secure` when the gateway is serving HTTPS
-- you can verify the certificate with `curl --cacert ./certs/localhost-cert.pem https://localhost:8443/`
+- you can verify the certificate with `curl --cacert ./certs/localhost-cert.pem https://127.0.0.1:8443/`
 - the sample HTTPS config uses `tls.redirect_http_listen` so plain HTTP automatically upgrades to HTTPS during local development
 - `dev-edge-demo` is the easiest way to get the full stack running with clear startup feedback in one terminal
 - `dev-edge-console` is useful in a second terminal when you want a compact view of route health and TLS details
@@ -309,23 +375,15 @@ Auth session check through the gateway:
 
 ## Screenshots
 
-The browser screenshots below are real captures from the bundled demo. The console image is an illustrative layout because terminal fonts, themes, and sizes vary by machine.
+The most useful visual is the demo homepage because it shows the full same-origin story in one place. The console image is an illustrative layout of the terminal UI rather than a literal screenshot.
 
 Illustrative console layout:
 
 ![Dev Edge console overview](./docs/images/console-overview.svg)
 
-Demo homepage through the gateway:
+Bundled demo homepage through the gateway:
 
 ![Dev Edge demo homepage](./docs/images/demo-home.png)
-
-API response through the gateway:
-
-![Dev Edge API response](./docs/images/demo-api-response.png)
-
-Auth response through the gateway:
-
-![Dev Edge auth response](./docs/images/demo-auth-response.png)
 
 ## Troubleshooting TLS
 

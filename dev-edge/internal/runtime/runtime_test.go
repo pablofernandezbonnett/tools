@@ -1,6 +1,7 @@
 package runtime
 
 import (
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -64,19 +65,19 @@ func TestGatewayProbeURL(t *testing.T) {
 		{
 			name: "http gateway uses loopback host",
 			cfg: config.Config{
-				Listen: ":8080",
+				Listen: "127.0.0.1:8080",
 			},
 			want: "http://127.0.0.1:8080/",
 		},
 		{
-			name: "https gateway uses localhost for certificate coverage",
+			name: "https gateway reuses the configured loopback host",
 			cfg: config.Config{
-				Listen: ":8443",
+				Listen: "127.0.0.1:8443",
 				TLS: config.TLSConfig{
 					Enabled: true,
 				},
 			},
-			want: "https://localhost:8443/",
+			want: "https://127.0.0.1:8443/",
 		},
 	}
 
@@ -91,16 +92,21 @@ func TestGatewayProbeURL(t *testing.T) {
 }
 
 func TestProbeRouteTreatsClientErrorsAsUpstreamReachable(t *testing.T) {
-	server := httptest.NewServer(http.HandlerFunc(httpStatusHandler(404)))
-	defer server.Close()
+	client := &http.Client{
+		Transport: statusRoundTripper{
+			handlers: map[string]http.Handler{
+				"api.invalid": http.HandlerFunc(httpStatusHandler(404)),
+			},
+		},
+	}
 
 	route := config.Route{
 		PathPrefix:  "/api",
-		Target:      server.URL,
+		Target:      "http://api.invalid",
 		StripPrefix: true,
 	}
 
-	state := probeRoute(t.Context(), server.Client(), route)
+	state := probeRoute(t.Context(), client, route)
 	if state.Status != StatusUp {
 		t.Fatalf("probeRoute status = %s, want %s", state.Status, StatusUp)
 	}
@@ -110,16 +116,21 @@ func TestProbeRouteTreatsClientErrorsAsUpstreamReachable(t *testing.T) {
 }
 
 func TestProbeRouteTreatsServerErrorsAsDegraded(t *testing.T) {
-	server := httptest.NewServer(http.HandlerFunc(httpStatusHandler(503)))
-	defer server.Close()
+	client := &http.Client{
+		Transport: statusRoundTripper{
+			handlers: map[string]http.Handler{
+				"api.invalid": http.HandlerFunc(httpStatusHandler(503)),
+			},
+		},
+	}
 
 	route := config.Route{
 		PathPrefix:  "/api",
-		Target:      server.URL,
+		Target:      "http://api.invalid",
 		StripPrefix: true,
 	}
 
-	state := probeRoute(t.Context(), server.Client(), route)
+	state := probeRoute(t.Context(), client, route)
 	if state.Status != StatusDegraded {
 		t.Fatalf("probeRoute status = %s, want %s", state.Status, StatusDegraded)
 	}
@@ -165,4 +176,19 @@ func httpStatusHandler(status int) func(w http.ResponseWriter, r *http.Request) 
 	return func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(status)
 	}
+}
+
+type statusRoundTripper struct {
+	handlers map[string]http.Handler
+}
+
+func (t statusRoundTripper) RoundTrip(req *http.Request) (*http.Response, error) {
+	handler, ok := t.handlers[req.URL.Host]
+	if !ok {
+		return nil, fmt.Errorf("unexpected upstream host %q", req.URL.Host)
+	}
+
+	recorder := httptest.NewRecorder()
+	handler.ServeHTTP(recorder, req.Clone(req.Context()))
+	return recorder.Result(), nil
 }

@@ -17,7 +17,7 @@
     <text x="720" y="132" fill="#81e291">demo-auth=RUNNING</text>
     <text x="980" y="132" fill="#81e291">dev-edge=RUNNING</text>
     <text x="20" y="162" fill="#f6c453">Listen</text>
-    <text x="85" y="162" fill="#f3f4f6">:8080</text>
+    <text x="85" y="162" fill="#f3f4f6">127.0.0.1:8080</text>
     <text x="150" y="162" fill="#f6c453">Generated</text>
     <text x="250" y="162" fill="#f3f4f6">13:42:44</text>
     <text x="20" y="192" fill="#f6c453">Upstream Probes</text>
@@ -64,22 +64,22 @@
     <rect x="395" y="340" width="70" height="28" fill="#35b558"/>
     <text x="410" y="360" fill="#102a12">UP</text>
     <text x="485" y="360" fill="#f3f4f6">404</text>
-    <text x="560" y="360" fill="#f3f4f6">http://localhost:3001</text>
+    <text x="560" y="360" fill="#f3f4f6">http://127.0.0.1:3001</text>
     <text x="310" y="395" fill="#f3f4f6">/auth</text>
     <text x="395" y="395" fill="#81e291">UP</text>
     <text x="485" y="395" fill="#f3f4f6">404</text>
-    <text x="560" y="395" fill="#f3f4f6">http://localhost:3002</text>
+    <text x="560" y="395" fill="#f3f4f6">http://127.0.0.1:3002</text>
     <text x="310" y="430" fill="#f3f4f6">/</text>
     <text x="395" y="430" fill="#81e291">UP</text>
     <text x="485" y="430" fill="#f3f4f6">200</text>
-    <text x="560" y="430" fill="#f3f4f6">http://localhost:3000</text>
+    <text x="560" y="430" fill="#f3f4f6">http://127.0.0.1:3000</text>
 
     <text x="825" y="325" fill="#f6c453">Path Prefix</text>
     <text x="980" y="325" fill="#f3f4f6">/api</text>
     <text x="825" y="355" fill="#f6c453">Target</text>
-    <text x="920" y="355" fill="#f3f4f6">http://localhost:3001</text>
+    <text x="920" y="355" fill="#f3f4f6">http://127.0.0.1:3001</text>
     <text x="825" y="385" fill="#f6c453">Probe URL</text>
-    <text x="960" y="385" fill="#f3f4f6">http://localhost:3001/</text>
+    <text x="960" y="385" fill="#f3f4f6">http://127.0.0.1:3001/</text>
     <text x="825" y="415" fill="#f6c453">Status</text>
     <text x="920" y="415" fill="#81e291">UP</text>
     <text x="825" y="445" fill="#f6c453">HTTP Status</text>
