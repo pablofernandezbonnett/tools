@@ -13,21 +13,21 @@ func TestListenerURLUsesDefaultPortsWithoutSuffix(t *testing.T) {
 		{
 			name:   "http default port",
 			scheme: "http",
-			addr:   ":80",
+			addr:   "127.0.0.1:80",
 			host:   "localhost",
 			want:   "http://localhost",
 		},
 		{
 			name:   "https default port",
 			scheme: "https",
-			addr:   ":443",
+			addr:   "127.0.0.1:443",
 			host:   "localhost",
 			want:   "https://localhost",
 		},
 		{
 			name:   "custom https port",
 			scheme: "https",
-			addr:   ":8443",
+			addr:   "127.0.0.1:8443",
 			host:   "localhost",
 			want:   "https://localhost:8443",
 		},
@@ -51,7 +51,7 @@ func TestDetectLogLevel(t *testing.T) {
 	}{
 		{
 			name: "info line",
-			line: "2026/03/26 10:00:00 INFO demo-web listening addr=:3000",
+			line: "2026/03/26 10:00:00 INFO demo-web listening addr=127.0.0.1:3000",
 			want: "INFO",
 		},
 		{

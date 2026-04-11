@@ -4,6 +4,10 @@ Dev Edge sits in front of your existing development services and gives the brows
 
 It does not replace your frontend dev server, API server, or auth service. It routes requests to them.
 
+This guide is for local development environments only. It does not describe production deployment or shared hosted environments.
+
+Dev Edge expects explicit loopback listeners for its own entrypoints. Wildcard or non-loopback binds are rejected so a local gateway is not accidentally exposed outside the host.
+
 ## Mental Model
 
 Without Dev Edge, a browser may see:
@@ -17,6 +21,8 @@ That usually leads to CORS rules, cookie issues, local HTTPS mismatches, and red
 With Dev Edge, the browser sees one origin:
 
 - `http://localhost:8080`
+
+For the most explicit local-only bind, prefer `http://127.0.0.1:8080` in the gateway config and browser entrypoint.
 
 Dev Edge then forwards requests by path:
 
@@ -82,21 +88,21 @@ Example config:
 
 ```json
 {
-  "listen": ":8080",
+  "listen": "127.0.0.1:8080",
   "routes": [
     {
       "path_prefix": "/api",
-      "target": "http://localhost:4000",
+      "target": "http://127.0.0.1:4000",
       "strip_prefix": true
     },
     {
       "path_prefix": "/auth",
-      "target": "http://localhost:4001",
+      "target": "http://127.0.0.1:4001",
       "strip_prefix": true
     },
     {
       "path_prefix": "/",
-      "target": "http://localhost:5173",
+      "target": "http://127.0.0.1:5173",
       "strip_prefix": false
     }
   ]
@@ -156,7 +162,7 @@ Mode notes:
 Then open:
 
 ```text
-http://localhost:8080
+http://127.0.0.1:8080
 ```
 
 Frontend code should use relative paths:
@@ -174,7 +180,7 @@ Dev Edge can also route to remote upstreams when that is useful in development.
 
 ```json
 {
-  "listen": ":8080",
+  "listen": "127.0.0.1:8080",
   "routes": [
     {
       "path_prefix": "/api",
@@ -183,7 +189,7 @@ Dev Edge can also route to remote upstreams when that is useful in development.
     },
     {
       "path_prefix": "/",
-      "target": "http://localhost:5173",
+      "target": "http://127.0.0.1:5173",
       "strip_prefix": false
     }
   ]
@@ -202,31 +208,33 @@ Generate local certificate files:
 go run ./cmd/dev-edge-cert -out-dir ./certs
 ```
 
+The repository does not ship a reusable certificate and private key pair. Generate your own local files before using the HTTPS sample config.
+
 Example HTTPS config:
 
 ```json
 {
-  "listen": ":8443",
+  "listen": "127.0.0.1:8443",
   "tls": {
     "enabled": true,
     "cert_file": "./certs/localhost-cert.pem",
     "key_file": "./certs/localhost-key.pem",
-    "redirect_http_listen": ":8080"
+    "redirect_http_listen": "127.0.0.1:8080"
   },
   "routes": [
     {
       "path_prefix": "/api",
-      "target": "http://localhost:4000",
+      "target": "http://127.0.0.1:4000",
       "strip_prefix": true
     },
     {
       "path_prefix": "/auth",
-      "target": "http://localhost:4001",
+      "target": "http://127.0.0.1:4001",
       "strip_prefix": true
     },
     {
       "path_prefix": "/",
-      "target": "http://localhost:5173",
+      "target": "http://127.0.0.1:5173",
       "strip_prefix": false
     }
   ]
@@ -241,19 +249,28 @@ go run ./cmd/dev-edge-doctor -config /path/to/dev-edge.https.json
 
 Then open either:
 
-- `http://localhost:8080` and let it redirect
-- `https://localhost:8443` directly
+- `http://127.0.0.1:8080` and let it redirect
+- `https://127.0.0.1:8443` directly
 
 You still need to trust the self-signed certificate locally if you want the browser warning to disappear.
 
 ## Configuration Notes
 
+- Dev Edge listener addresses must use an explicit loopback host such as `127.0.0.1:8080`, `localhost:8080`, or `[::1]:8080`.
+- Wildcard binds such as `:8080` and non-loopback binds such as `0.0.0.0:8080` are rejected.
 - Route matching is path-prefix based.
 - Longer prefixes win over shorter ones.
 - `strip_prefix` controls whether `/api/users` becomes `/users` upstream or remains `/api/users`.
 - A root route such as `/` usually fronts the frontend dev server.
 - TLS certificate paths can be relative to the config file location.
 - Route probes report upstream reachability. A `404` probe result can still mean the upstream is up if the probed path is not a dedicated health endpoint.
+
+## Security Expectations
+
+- Loopback binding prevents the gateway from listening on LAN interfaces by default, but it does not isolate traffic from other local processes.
+- A self-signed local certificate only protects the browser-facing HTTPS flow on your machine after you choose to trust it locally.
+- If a route target points to a remote service, Dev Edge will forward matching browser traffic there exactly because that is its job.
+- The demo auth service is intentionally minimal and should not be reused as a security model.
 
 ## Good Fits
 

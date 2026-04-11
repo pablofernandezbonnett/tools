@@ -173,7 +173,7 @@ func validateListenerAddress(name string, addr string) error {
 		return fmt.Errorf("%s must not be empty", name)
 	}
 
-	_, port, err := net.SplitHostPort(addr)
+	host, port, err := net.SplitHostPort(addr)
 	if err != nil {
 		return fmt.Errorf("%s must be a valid host:port listener address: %w", name, err)
 	}
@@ -186,5 +186,22 @@ func validateListenerAddress(name string, addr string) error {
 		return fmt.Errorf("%s port must be numeric: %w", name, err)
 	}
 
+	if host == "" {
+		return fmt.Errorf("%s must bind to an explicit loopback host such as 127.0.0.1, localhost, or [::1]", name)
+	}
+
+	if !isLoopbackHost(host) {
+		return fmt.Errorf("%s must use a loopback host and must not bind to wildcard or non-loopback interfaces: %q", name, host)
+	}
+
 	return nil
+}
+
+func isLoopbackHost(host string) bool {
+	if strings.EqualFold(host, "localhost") {
+		return true
+	}
+
+	ip := net.ParseIP(host)
+	return ip != nil && ip.IsLoopback()
 }

@@ -8,7 +8,7 @@ import (
 
 func TestValidateNormalizesPathPrefixes(t *testing.T) {
 	cfg := Config{
-		Listen: ":8080",
+		Listen: "127.0.0.1:8080",
 		Routes: []Route{
 			{
 				PathPrefix:  "api/",
@@ -29,7 +29,7 @@ func TestValidateNormalizesPathPrefixes(t *testing.T) {
 
 func TestValidateRejectsDuplicatePrefixes(t *testing.T) {
 	cfg := Config{
-		Listen: ":8080",
+		Listen: "127.0.0.1:8080",
 		Routes: []Route{
 			{PathPrefix: "/api", Target: "http://localhost:3001"},
 			{PathPrefix: "/api/", Target: "http://localhost:3002"},
@@ -56,7 +56,7 @@ func TestValidateRejectsInvalidListenAddress(t *testing.T) {
 
 func TestValidateRequiresTLSFilesWhenEnabled(t *testing.T) {
 	cfg := Config{
-		Listen: ":8443",
+		Listen: "127.0.0.1:8443",
 		TLS: TLSConfig{
 			Enabled: true,
 		},
@@ -85,12 +85,12 @@ func TestLoadResolvesRelativeTLSPaths(t *testing.T) {
 	}
 
 	configData := `{
-		"listen": ":8443",
+		"listen": "127.0.0.1:8443",
 		"tls": {
 			"enabled": true,
 			"cert_file": "./localhost-cert.pem",
 			"key_file": "./localhost-key.pem",
-			"redirect_http_listen": ":8080"
+			"redirect_http_listen": "127.0.0.1:8080"
 		},
 		"routes": [
 			{
@@ -118,16 +118,16 @@ func TestLoadResolvesRelativeTLSPaths(t *testing.T) {
 		t.Fatalf("unexpected key path: got %q want %q", got, want)
 	}
 
-	if got, want := cfg.TLS.RedirectHTTPListen, ":8080"; got != want {
+	if got, want := cfg.TLS.RedirectHTTPListen, "127.0.0.1:8080"; got != want {
 		t.Fatalf("unexpected redirect listen: got %q want %q", got, want)
 	}
 }
 
 func TestValidateRejectsHTTPRedirectWithoutTLS(t *testing.T) {
 	cfg := Config{
-		Listen: ":8080",
+		Listen: "127.0.0.1:8080",
 		TLS: TLSConfig{
-			RedirectHTTPListen: ":3000",
+			RedirectHTTPListen: "127.0.0.1:3000",
 		},
 		Routes: []Route{
 			{PathPrefix: "/", Target: "http://localhost:3000"},
@@ -153,7 +153,7 @@ func TestValidateRejectsInvalidHTTPRedirectAddress(t *testing.T) {
 	}
 
 	cfg := Config{
-		Listen: ":8443",
+		Listen: "127.0.0.1:8443",
 		TLS: TLSConfig{
 			Enabled:            true,
 			CertFile:           certPath,
@@ -184,12 +184,12 @@ func TestValidateRejectsMatchingHTTPSAndRedirectListeners(t *testing.T) {
 	}
 
 	cfg := Config{
-		Listen: ":8443",
+		Listen: "127.0.0.1:8443",
 		TLS: TLSConfig{
 			Enabled:            true,
 			CertFile:           certPath,
 			KeyFile:            keyPath,
-			RedirectHTTPListen: ":8443",
+			RedirectHTTPListen: "127.0.0.1:8443",
 		},
 		Routes: []Route{
 			{PathPrefix: "/", Target: "http://localhost:3000"},
@@ -203,7 +203,7 @@ func TestValidateRejectsMatchingHTTPSAndRedirectListeners(t *testing.T) {
 
 func TestValidateRejectsUnsupportedRouteTargetScheme(t *testing.T) {
 	cfg := Config{
-		Listen: ":8080",
+		Listen: "127.0.0.1:8080",
 		Routes: []Route{
 			{PathPrefix: "/", Target: "ftp://localhost:3000"},
 		},
@@ -211,5 +211,44 @@ func TestValidateRejectsUnsupportedRouteTargetScheme(t *testing.T) {
 
 	if err := cfg.Validate(); err == nil {
 		t.Fatal("Validate should reject unsupported route target schemes")
+	}
+}
+
+func TestValidateRejectsWildcardListenerAddress(t *testing.T) {
+	cfg := Config{
+		Listen: ":8080",
+		Routes: []Route{
+			{PathPrefix: "/", Target: "http://localhost:3000"},
+		},
+	}
+
+	if err := cfg.Validate(); err == nil {
+		t.Fatal("Validate should reject wildcard listener addresses")
+	}
+}
+
+func TestValidateRejectsNonLoopbackListenerAddress(t *testing.T) {
+	cfg := Config{
+		Listen: "192.168.1.10:8080",
+		Routes: []Route{
+			{PathPrefix: "/", Target: "http://localhost:3000"},
+		},
+	}
+
+	if err := cfg.Validate(); err == nil {
+		t.Fatal("Validate should reject non-loopback listener addresses")
+	}
+}
+
+func TestValidateAcceptsLocalhostListenerAddress(t *testing.T) {
+	cfg := Config{
+		Listen: "localhost:8080",
+		Routes: []Route{
+			{PathPrefix: "/", Target: "http://localhost:3000"},
+		},
+	}
+
+	if err := cfg.Validate(); err != nil {
+		t.Fatalf("Validate should accept localhost listener addresses: %v", err)
 	}
 }

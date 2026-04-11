@@ -1,8 +1,17 @@
 # Tools
 
-This repository is a monorepo for small developer tools that solve concrete local development problems.
+This repository is a public monorepo of small developer tools I build to solve specific annoyances in my own local workflow.
 
-The goal is to keep practical tools organized in one place instead of spreading them across multiple isolated repositories, while still keeping each tool independently understandable and runnable.
+I keep it public because the code, docs, and tradeoffs may still be useful as reference material for other developers, even though the tools are built for my own use first.
+
+## Public Repository Posture
+
+This repository is published primarily as read-only reference code.
+
+- the tools here are personal utilities built to solve my own development pain points
+- there is no hosted service, production deployment target, or public roadmap behind this repository
+- there is no active contribution workflow or support commitment for now
+- the most useful public posture is: inspect the code, clone it if it helps, adapt it if needed
 
 ## Repository Principles
 
@@ -16,11 +25,33 @@ The goal is to keep practical tools organized in one place instead of spreading 
 
 - Repository model: multi-tool monorepo
 - Primary implementation stack today: Go
-- Current verification entry point: `./scripts/verify.sh`
+- Current verification entry point: `./scripts/verify.sh` for tests, builds, and safe CLI smoke checks
+
+## Getting Started
+
+Clone the repository and work from the tool directory you want to evaluate:
+
+```bash
+git clone https://github.com/pablofernandezbonnett/tools.git
+cd tools/dev-edge
+```
+
+Run the repository verification entry point from the repository root:
+
+```bash
+cd ..
+./scripts/verify.sh
+```
+
+That verification path intentionally avoids starting long-running listeners or demo ports so it is safe for CI and quick local checks.
+
+Then follow the tool-specific README for the actual runtime flow.
 
 ## Why A Single Repository
 
 This repository exists to collect tools that are related in spirit, not necessarily in implementation.
+
+The point is not to build a platform. The point is to keep a growing set of genuinely useful personal tools in one place without forcing them into a shared abstraction too early.
 
 That means:
 
@@ -33,7 +64,7 @@ That means:
 
 ### `dev-edge`
 
-A local development gateway that gives browser-based applications a same-origin entrypoint while routing traffic to frontend, API, and auth upstreams.
+A local development gateway I use when a browser app, API, and auth flow are split across multiple local ports and I want one same-origin entrypoint instead of more CORS, cookie, and HTTPS exceptions.
 
 - overview: [dev-edge/README.md](./dev-edge/README.md)
 - real-project usage: [dev-edge/USAGE.md](./dev-edge/USAGE.md)
@@ -52,3 +83,4 @@ Early-stage monorepo. The first tool is already usable, and future tools can be 
 
 - See [ARCHITECTURE.md](./ARCHITECTURE.md) for repository-level structure.
 - See [AGENTS.md](./AGENTS.md) for repository working rules.
+- See [SECURITY.md](./SECURITY.md) for the minimal public security note.
