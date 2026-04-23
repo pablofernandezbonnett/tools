@@ -10,8 +10,9 @@ This repository is published primarily as read-only reference code.
 
 - the tools here are personal utilities built to solve my own development pain points
 - there is no hosted service, production deployment target, or public roadmap behind this repository
-- there is no active contribution workflow or support commitment for now
-- the most useful public posture is: inspect the code, clone it if it helps, adapt it if needed
+- the default public path is: inspect the code, fork it if it helps, adapt it if needed
+- direct contributions to this repository require maintainer-granted access first
+- commercial use is not allowed under the default license split
 
 ## Repository Principles
 
@@ -83,4 +84,6 @@ Early-stage monorepo. The first tool is already usable, and future tools can be 
 
 - See [ARCHITECTURE.md](./ARCHITECTURE.md) for repository-level structure.
 - See [AGENTS.md](./AGENTS.md) for repository working rules.
+- See [CONTRIBUTING.md](./CONTRIBUTING.md) for the read-only contribution policy.
 - See [SECURITY.md](./SECURITY.md) for the minimal public security note.
+- See [LICENSE](./LICENSE) for the documentation/code licensing split.
