@@ -1,6 +1,6 @@
 # Tools Repository Agent Rules
 
-These rules apply to work inside `/Users/pmfb/Documents/coding/tools`.
+These rules apply to the Tools checkout rooted at this file.
 
 ## Scope
 
@@ -30,7 +30,7 @@ This repository hosts multiple developer tools. Each tool should remain small, f
 - New execution flows must include `INFO` logs for the happy path.
 - New failure paths must include `WARN` or `ERROR` logs.
 - Required configuration must fail fast instead of silently falling back.
-- Use `./scripts/verify.sh` as the default repository verification entry point.
+- After implementation or tooling changes, use `./scripts/verify.sh` from the repository root unless the task excludes execution. For documentation-only changes, check affected references and documented commands.
 
 ## Documentation Rules
 
@@ -72,7 +72,7 @@ This repository hosts multiple developer tools. Each tool should remain small, f
 
 - NEVER introduce shared cross-tool code speculatively.
 - NEVER move tool-specific runtime contracts into the repository root docs.
-- NEVER skip the repository verification entry point for root-level or cross-tool changes.
+- NEVER report verification as passed if it was skipped or did not complete.
 
 ## Incorrect vs Correct
 
@@ -82,5 +82,5 @@ This repository hosts multiple developer tools. Each tool should remain small, f
 - Incorrect: put tool-specific runtime details in the repository root docs.
 - Correct: keep root docs about repository conventions and push implementation contracts into each tool directory.
 
-- Incorrect: change a documented CLI flow and skip the repository verification entry point.
-- Correct: treat `./scripts/verify.sh` as the default baseline before closing a cross-tool or root-level change.
+- Incorrect: change CLI behavior and assume the documented commands still work.
+- Correct: use `./scripts/verify.sh` to check implementation changes. If execution is out of scope, inspect the affected commands and report what was checked.

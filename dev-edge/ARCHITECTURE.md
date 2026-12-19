@@ -23,7 +23,7 @@ This is the intended first implementation.
 
 Current implementation choice:
 
-- Go 1.26
+- Go 1.27
 - standard library first for the gateway core
 - `tview` and `tcell` for the terminal console layer
 - JSON configuration for the initial bootstrap
@@ -88,6 +88,8 @@ Current implementation notes:
 - cookie-based auth can be demonstrated by placing an auth upstream behind `/auth` and keeping the browser on the gateway origin
 - HTTPS is opt-in and currently expects explicit cert and key paths instead of automatic local trust management
 - HTTP to HTTPS upgrade is opt-in and uses a separate explicit listener instead of silently replacing the plain HTTP flow
+- if either listener fails, the gateway closes both before reporting the error so it can be started again
+- tests cover recovery from listener startup failures and a WebSocket handshake and frame exchange through the proxy
 
 ### 4. Observability
 
@@ -134,5 +136,4 @@ Responsibilities:
 
 - whether JSON should remain the only config format or gain a second human-friendly option later
 - how much cookie/header rewriting should be automatic versus explicit
-- when WebSocket-specific verification should move from design intent into concrete tests
 - whether the console should stay limited to gateway and demo supervision or later grow into a generic project process manager

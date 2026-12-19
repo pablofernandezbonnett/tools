@@ -47,6 +47,11 @@ Dev Edge is a local-only developer tool. Design decisions should optimize for cl
 - `internal/gateway/*` for routing and HTTP/TLS behavior.
 - `cmd/dev-edge*` and the demo commands for CLI flows and local UX.
 
+## Verification
+
+- From `dev-edge/`, run `go test ./...` for module tests.
+- From the repository root, use `./scripts/verify.sh` for the full check. It runs module tests, builds the CLI commands, and checks CLI and TLS helpers. Tests can open temporary loopback sockets, and the TLS check generates certificates in a temporary directory.
+
 ## Preferred Skills
 
 - Use `go-service-guardrails` for Go HTTP, config, logging, and CLI changes.
@@ -66,6 +71,7 @@ Dev Edge is a local-only developer tool. Design decisions should optimize for cl
 
 ## NEVER Rules
 
+- NEVER bind gateway or HTTP redirect listeners outside explicit loopback addresses.
 - NEVER hide routing, TLS, or rewrite behavior behind magic defaults.
 - NEVER silently fall back when required local config is missing or invalid.
 - NEVER add a bigger UI or proxy abstraction before the simple CLI path is exhausted.

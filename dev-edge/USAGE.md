@@ -202,15 +202,16 @@ This is useful when the frontend is local but you need a shared development API 
 
 Use HTTPS when your real flow depends on secure cookies or you want a development entrypoint that is closer to production.
 
-Generate local certificate files:
+Run these commands from the `dev-edge` directory in your clone. Generate
+certificate files in a `certs` subdirectory next to your project config.
 
 ```bash
-go run ./cmd/dev-edge-cert -out-dir ./certs
+go run ./cmd/dev-edge-cert -out-dir /path/to/project/certs
 ```
 
 The repository does not ship a reusable certificate and private key pair. Generate your own local files before using the HTTPS sample config.
 
-Example HTTPS config:
+Save this example as `/path/to/project/dev-edge.https.json`.
 
 ```json
 {
@@ -244,7 +245,13 @@ Example HTTPS config:
 Inspect the setup before starting:
 
 ```bash
-go run ./cmd/dev-edge-doctor -config /path/to/dev-edge.https.json
+go run ./cmd/dev-edge-doctor -config /path/to/project/dev-edge.https.json
+```
+
+Start the gateway once your upstreams are running.
+
+```bash
+go run ./cmd/dev-edge -config /path/to/project/dev-edge.https.json
 ```
 
 Then open either:
@@ -257,7 +264,9 @@ You still need to trust the self-signed certificate locally if you want the brow
 ## Configuration Notes
 
 - Dev Edge listener addresses must use an explicit loopback host such as `127.0.0.1:8080`, `localhost:8080`, or `[::1]:8080`.
+- Both listeners require a fixed port from 1 to 65535.
 - Wildcard binds such as `:8080` and non-loopback binds such as `0.0.0.0:8080` are rejected.
+- A configuration file contains exactly one JSON object.
 - Route matching is path-prefix based.
 - Longer prefixes win over shorter ones.
 - `strip_prefix` controls whether `/api/users` becomes `/users` upstream or remains `/api/users`.

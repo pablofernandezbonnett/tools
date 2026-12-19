@@ -3,6 +3,7 @@ package config
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -51,6 +52,57 @@ func TestValidateRejectsInvalidListenAddress(t *testing.T) {
 
 	if err := cfg.Validate(); err == nil {
 		t.Fatal("Validate should reject a listen address without a port")
+	}
+}
+
+func TestValidateListenerPortRange(t *testing.T) {
+	for _, tc := range []struct {
+		port  string
+		valid bool
+	}{
+		{port: "0"},
+		{port: "-1"},
+		{port: "65536"},
+		{port: "https"},
+		{port: "1", valid: true},
+		{port: "65535", valid: true},
+	} {
+		t.Run(tc.port, func(t *testing.T) {
+			err := validateListenerAddress("listen", "127.0.0.1:"+tc.port)
+			if (err == nil) != tc.valid {
+				t.Fatalf("validateListenerAddress with port %q returned %v, want valid=%t", tc.port, err, tc.valid)
+			}
+		})
+	}
+}
+
+func TestLoadRequiresSingleJSONObject(t *testing.T) {
+	const validConfig = `{"listen":"127.0.0.1:8080","routes":[{"path_prefix":"/","target":"http://127.0.0.1:3000"}]}`
+	for _, tc := range []struct {
+		name      string
+		suffix    string
+		wantError string
+	}{
+		{name: "whitespace", suffix: " \n\t\r"},
+		{name: "second object", suffix: "\n{}", wantError: "expected a single JSON object"},
+		{name: "trailing text", suffix: "\ninvalid", wantError: "decode trailing config data"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			path := filepath.Join(t.TempDir(), "config.json")
+			if err := os.WriteFile(path, []byte(validConfig+tc.suffix), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			_, err := Load(path)
+			if tc.wantError == "" {
+				if err != nil {
+					t.Fatalf("Load should accept trailing whitespace: %v", err)
+				}
+				return
+			}
+			if err == nil || !strings.Contains(err.Error(), tc.wantError) {
+				t.Fatalf("Load returned %v, want an error containing %q", err, tc.wantError)
+			}
+		})
 	}
 }
 

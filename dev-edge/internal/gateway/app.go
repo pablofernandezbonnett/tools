@@ -97,6 +97,7 @@ func (a *App) ListenAndServe() error {
 		}()
 	}
 
+	var serveErr error
 	for i := 0; i < serverCount; i++ {
 		result := <-results
 		if result.err == nil || errors.Is(result.err, http.ErrServerClosed) {
@@ -104,11 +105,33 @@ func (a *App) ListenAndServe() error {
 		}
 
 		a.logger.Printf("ERROR server stopped unexpectedly name=%s error=%v", result.name, result.err)
-		return result.err
+		if serveErr == nil {
+			closeErr := a.closeListeners()
+			if closeErr != nil {
+				a.logger.Printf("ERROR could not close gateway listeners after failure error=%v", closeErr)
+			} else {
+				a.logger.Printf("INFO gateway listeners closed after failure")
+			}
+			serveErr = closeErr
+		}
+		serveErr = errors.Join(serveErr, fmt.Errorf("%s: %w", result.name, result.err))
+	}
+
+	if serveErr != nil {
+		return serveErr
 	}
 
 	a.logger.Printf("INFO gateway stopped")
 	return nil
+}
+
+// closeListeners closes both servers and prevents either from starting after a failure.
+func (a *App) closeListeners() error {
+	err := a.server.Close()
+	if a.redirectServer != nil {
+		err = errors.Join(err, a.redirectServer.Close())
+	}
+	return err
 }
 
 // Shutdown stops the gateway gracefully using the provided context deadline.

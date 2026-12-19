@@ -39,14 +39,12 @@ The repository docs and repository metadata were still sending mixed signals:
 - made the repository verification path cover tests, builds, and CLI smoke checks
 - made gateway/runtime tests less dependent on real local listeners
 - trimmed the README screenshot section down to the images that best explain the tool
-- updated CI to run repository verification on pushes to `main`
 
 ## Files Changed (and Why)
 
 - `README.md`: clarifies the repository purpose and public posture
 - `SECURITY.md`: reduces the security note to match the read-only reference posture
 - `.github/PULL_REQUEST_TEMPLATE.md`: removed because it suggested an active contribution workflow
-- `.github/workflows/dev-edge-ci.yml`: runs repository verification on pushes to `main`
 - `scripts/verify.sh`: expands verification to builds and safe CLI smoke checks
 - `dev-edge/README.md`: improves motivation, scope explanation, and screenshot usefulness
 - `dev-edge/USAGE.md`: clarifies HTTPS expectations and local-only certificate generation

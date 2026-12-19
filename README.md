@@ -44,7 +44,7 @@ cd ..
 ./scripts/verify.sh
 ```
 
-That verification path intentionally avoids starting long-running listeners or demo ports so it is safe for CI and quick local checks.
+That verification path intentionally avoids starting long-running listeners or demo ports for quick local checks.
 
 Then follow the tool-specific README for the actual runtime flow.
 

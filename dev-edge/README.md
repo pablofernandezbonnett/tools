@@ -29,7 +29,7 @@ Listeners are intentionally restricted to explicit loopback addresses such as `1
 
 ## Prerequisites
 
-- Go `1.26.1` as declared in `go.mod`
+- Go `1.27.5` as declared in `go.mod`
 - a local machine where loopback networking is available
 - free local ports for the bundled demo: `3000`, `3001`, `3002`, `8080`, and optionally `8443`
 - for the HTTPS demo, permission to trust a self-signed local certificate if you want to remove the browser warning
@@ -92,7 +92,7 @@ The first version should stay intentionally small:
 
 ## Current Stack
 
-- Go 1.26
+- Go 1.27
 - Go standard library for the gateway core
 - `tview` and `tcell` for the optional terminal console
 - JSON config for the first iteration to avoid unnecessary dependencies
@@ -357,7 +357,17 @@ Notes:
 - you can verify the certificate with `curl --cacert ./certs/localhost-cert.pem https://127.0.0.1:8443/`
 - the sample HTTPS config uses `tls.redirect_http_listen` so plain HTTP automatically upgrades to HTTPS during local development
 - `dev-edge-demo` is the easiest way to get the full stack running with clear startup feedback in one terminal
-- `dev-edge-console` is useful in a second terminal when you want a compact view of route health and TLS details
+
+To observe the running demo from a second terminal, run the console with the same
+configuration and leave its managed services stopped. The console can still show
+route probes and TLS details while the demo runner owns the ports.
+
+```bash
+go run ./cmd/dev-edge-console -config ./dev-edge.https.example.json
+```
+
+To run the demo from the console instead, stop the demo runner, open the console
+with `-demo` and the same configuration, then press `s` to start the stack.
 
 ## Demo URLs
 

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net"
 	"net/url"
 	"os"
@@ -47,6 +48,15 @@ func Load(path string) (Config, error) {
 
 	if err := decoder.Decode(&cfg); err != nil {
 		return Config{}, fmt.Errorf("decode config: %w", err)
+	}
+
+	var trailing json.RawMessage
+	switch err := decoder.Decode(&trailing); err {
+	case io.EOF:
+	case nil:
+		return Config{}, fmt.Errorf("decode config: expected a single JSON object")
+	default:
+		return Config{}, fmt.Errorf("decode trailing config data: %w", err)
 	}
 
 	cfg.resolveRelativePaths(filepath.Dir(path))
@@ -182,8 +192,8 @@ func validateListenerAddress(name string, addr string) error {
 		return fmt.Errorf("%s must include a port", name)
 	}
 
-	if _, err := strconv.Atoi(port); err != nil {
-		return fmt.Errorf("%s port must be numeric: %w", name, err)
+	if value, err := strconv.ParseUint(port, 10, 16); err != nil || value == 0 {
+		return fmt.Errorf("%s port must be a number from 1 to 65535", name)
 	}
 
 	if host == "" {
